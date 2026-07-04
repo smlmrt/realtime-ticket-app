@@ -1,0 +1,71 @@
+﻿@model List<TicketChatApp.Models.Ticket>
+@{
+    ViewData["Title"] = "Destek Talepleri";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4 mt-4">
+    <h2>Destek Talepleri Paneli</h2>
+    
+    @if (User.IsInRole("Customer"))
+    {
+        <button class="btn btn-success shadow-sm" data-bs-toggle="modal" data-bs-target="#newTicketModal">
+            + Yeni Talep Aç
+        </button>
+    }
+</div>
+
+<div class="list-group shadow-sm">
+    @foreach (var ticket in Model)
+    {
+        <a href="/Ticket/Detail/@ticket.Id" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center p-3">
+            <div>
+                <h5 class="mb-1 text-primary">@ticket.Title</h5>
+                <small class="text-muted">Tarih: @ticket.CreatedAt.ToString("dd.MM.yyyy HH:mm")</small>
+                @if(User.IsInRole("Admin")) {
+                    <small class="ms-3 fw-bold text-dark">Müşteri: @ticket.User?.Username</small>
+                }
+            </div>
+            <div>
+                @if (ticket.IsOpen)
+                {
+                    <span class="badge bg-success rounded-pill px-3 py-2">Açık</span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary rounded-pill px-3 py-2">Kapalı</span>
+                }
+            </div>
+        </a>
+    }
+    
+    @if(!Model.Any()) {
+        <div class="alert alert-info mt-3">Henüz bir destek talebi bulunmuyor.</div>
+    }
+</div>
+
+<div class="modal fade" id="newTicketModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="/Home/CreateTicket">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title">Yeni Destek Talebi</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Konu Başlığı</label>
+                        <input type="text" name="title" class="form-control" required placeholder="Örn: Siparişim ulaşmadı">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Detaylı Açıklama</label>
+                        <textarea name="description" class="form-control" rows="4" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-success">Talebi Oluştur</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

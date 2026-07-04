@@ -1,0 +1,127 @@
+@model TicketChatApp.Models.Ticket
+@{
+    ViewData["Title"] = "Destek Talebi Sohbeti";
+    var currentUserId = int.Parse(User.FindFirst("UserId")?.Value ?? "0");
+}
+
+<div class="row justify-content-center mt-4">
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">@Model.Title</h5>
+                <span class="badge @(Model.IsOpen ? "bg-success" : "bg-danger")">
+                    @(Model.IsOpen ? "AÇIK" : "KAPALI")
+                </span>
+            </div>
+            
+            <div class="card-body" id="chatBox" style="height: 400px; overflow-y: auto; background-color: #f8f9fa;">
+                @foreach (var msg in Model.Messages)
+                {
+                    var isMe = msg.UserId == currentUserId;
+                    <div class="mb-3 @(isMe ? "text-end" : "text-start")">
+                        <div class="d-inline-block p-2 rounded @(isMe ? "bg-primary text-white" : "bg-white border")">
+                            <small class="fw-bold d-block @(isMe ? "text-light" : "text-dark")">
+                                @(msg.User?.Username ?? "Bilinmeyen")
+                            </small>
+                            <span>@msg.Content</span>
+                            <div style="font-size: 0.70rem; opacity: 0.8; text-align: right; margin-top: 5px;">
+                                @msg.SentAt.ToString("HH:mm")
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="card-footer">
+                <div class="input-group">
+                    <input type="text" id="messageInput" class="form-control" placeholder="Mesajınızı yazın..." @(!Model.IsOpen ? "disabled" : "") />
+                    <button id="sendButton" class="btn btn-primary" @(!Model.IsOpen ? "disabled" : "")>Gönder</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<input type="hidden" id="ticketId" value="@Model.Id" />
+<input type="hidden" id="userId" value="@currentUserId" />
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+    
+    <script>
+        // Hataları yakalamak için kodu Try-Catch bloğuna alıyoruz
+        try {
+            console.log("1. Değişkenler HTML'den alınıyor...");
+            const ticketId = parseInt(document.getElementById("ticketId").value);
+            const userId = parseInt(document.getElementById("userId").value);
+
+            console.log("2. SignalR Sunucu bağlantısı hazırlanıyor...");
+            const connection = new signalR.HubConnectionBuilder()
+                .withUrl("/chatHub")
+                .build();
+
+            // 3. Mesaj Geldiğinde Tetiklenecek Olay
+            connection.on("ReceiveMessage", function (senderId, messageContent, time) {
+                console.log("-> Sunucudan yeni mesaj geldi: ", messageContent);
+                
+                const isMe = (senderId === userId);
+                const alignClass = isMe ? "text-end" : "text-start";
+                const bgClass = isMe ? "bg-primary text-white" : "bg-white border text-dark";
+                const senderName = isMe ? "Sen" : "Karşı Taraf"; 
+
+                const chatBox = document.getElementById("chatBox");
+                const msgDiv = document.createElement("div");
+                msgDiv.className = `mb-3 ${alignClass}`;
+                msgDiv.innerHTML = `
+                    <div class="d-inline-block p-2 rounded ${bgClass}">
+                        <small class="fw-bold d-block">${senderName}</small>
+                        <span>${messageContent}</span>
+                        <div style="font-size: 0.70rem; opacity: 0.8; text-align: right; margin-top: 5px;">${time}</div>
+                    </div>
+                `;
+                chatBox.appendChild(msgDiv);
+                chatBox.scrollTop = chatBox.scrollHeight; 
+            });
+
+            // 4. Bağlantıyı Başlat
+            console.log("3. Sunucuya bağlanılıyor...");
+            connection.start().then(function () {
+                console.log("✅ BAĞLANTI BAŞARILI! Odaya giriliyor...");
+                connection.invoke("JoinTicketGroup", ticketId).catch(err => console.error(err));
+            }).catch(function (err) {
+                console.error("❌ Bağlantı hatası:", err);
+            });
+
+            // 5. Gönder Butonu Tıklanma Olayı
+            document.getElementById("sendButton").addEventListener("click", function (e) {
+                e.preventDefault(); // Sayfanın yenilenmesini engelle
+                console.log("-> Gönder butonuna tıklandı!");
+                
+                const input = document.getElementById("messageInput");
+                const message = input.value;
+
+                if (message.trim() === "") return;
+
+                // Sunucuya Mesajı İlet
+                connection.invoke("SendMessage", ticketId, userId, message)
+                    .then(() => {
+                        console.log("✅ Mesaj sunucuya başarıyla iletildi.");
+                        input.value = ""; // Kutuyu temizle
+                    })
+                    .catch(err => console.error("❌ Mesaj gönderme hatası:", err));
+            });
+
+            // Klavyeden Enter tuşuna basılma olayı
+            document.getElementById("messageInput").addEventListener("keypress", function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    document.getElementById("sendButton").click();
+                }
+            });
+
+        } catch (error) {
+            console.error("🚨 Kritik JavaScript Hatası:", error);
+        }
+    </script>
+}
+
