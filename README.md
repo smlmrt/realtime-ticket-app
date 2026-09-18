@@ -11,7 +11,7 @@ Bu proje, ASP.NET Core MVC ve **SignalR** teknolojileri kullanılarak geliştiri
 
 ## 🛠️ Kullanılan Teknolojiler
 
-- **Backend:** C#, ASP.NET Core MVC (.NET 8/10)
+- **Backend:** C#, ASP.NET Core MVC (.NET 10)
 - **Gerçek Zamanlı İletişim:** Microsoft SignalR
 - **Veritabanı & ORM:** SQLite, Entity Framework Core
 - **Kimlik Doğrulama:** Cookie Authentication (Claim tabanlı)
@@ -27,7 +27,59 @@ Sistem 3 temel tablo üzerine inşa edilmiştir:
 
 Projeyi yerel ortamınızda çalıştırmak için aşağıdaki adımları izleyebilirsiniz:
 
-**1. Depoyu Klonlayın:**
+**1. Depoyu klonlayın:**
 ```bash
-git clone [https://github.com/KULLANICI_ADIN/TicketChatApp.git](https://github.com/KULLANICI_ADIN/TicketChatApp.git)
-cd TicketChatApp
+git clone https://github.com/smlmrt/realtime-ticket-app.git
+cd realtime-ticket-app
+```
+
+**2. Bağımlılıkları yükleyin ve veritabanını oluşturun:**
+```bash
+dotnet restore
+dotnet ef database update
+```
+
+**3. Uygulamayı çalıştırın:**
+```bash
+dotnet run
+```
+
+Uygulama `http://localhost:5107` adresinde açılır.
+
+### 🔑 Demo Kullanıcılar
+
+Veritabanında kullanıcı yoksa uygulama açılışta aşağıdaki hesapları otomatik oluşturur:
+
+| Kullanıcı Adı | Şifre | Rol |
+|---------------|-------|-----|
+| `admin` | `123` | Admin |
+| `musteri` | `123` | Customer |
+
+> Not: Şifreler demo amaçlı düz metin olarak saklanmaktadır; gerçek kullanımda hash'lenmelidir.
+
+## 🔌 Sayfalar ve Uç Noktalar
+
+| Adres | Açıklama |
+|-------|----------|
+| `/Auth/Login` | Giriş sayfası |
+| `/Auth/Logout` | Çıkış |
+| `/Home/Index` | Talep listesi ve yeni talep formu |
+| `/Home/CreateTicket` (POST) | Yeni talep oluşturur |
+| `/Ticket/Detail/{id}` | Talep detayı ve canlı sohbet |
+| `/chatHub` | SignalR hub'ı (`JoinTicketGroup`, `SendMessage`, `ReceiveMessage`) |
+
+## 📁 Proje Yapısı
+
+```
+TicketChatApp/
+├── Controllers/
+│   ├── AuthController.cs
+│   ├── HomeController.cs
+│   └── TicketController.cs
+├── Hubs/ChatHub.cs          # SignalR hub
+├── Data/AppDbContext.cs
+├── Models/                  # User, Ticket, Message
+├── Views/
+├── Migrations/
+└── Program.cs               # Auth, SignalR ve seed ayarları
+```
